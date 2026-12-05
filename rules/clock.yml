@@ -1,0 +1,8 @@
+groups:
+  - name: clock
+    rules:
+      - alert: NodeClockSkew
+        expr: abs(node_time_seconds - timestamp(node_time_seconds)) > 1
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "{{ $labels.instance }} 与监控机时钟偏差超过 1 秒（基于 timestamp 校正，消除采集陈旧）"}

@@ -3,6 +3,6 @@ groups:
     rules:
       - alert: NodeDiskAlmostFull
         expr: (node_filesystem_avail_bytes{fstype=~"ext4|xfs"} / node_filesystem_size_bytes{fstype=~"ext4|xfs"}) * 100 < 10
-        for: 1m
+        for: 30s
         labels: {severity: warning}
         annotations: {summary: "{{ $labels.instance }} {{ $labels.mountpoint }} 可用低于 10%"}
