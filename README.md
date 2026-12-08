@@ -5,15 +5,18 @@
 
 ## 架构
 
-    被监控机 (CentOS 7.9)                监控机 (Ubuntu 22.04)
-    ├── node_exporter :9100  ──┐          ├── Prometheus   :9090
-    │                          ├─ VPC 内网 ┤    ├─ 指标采集
-    └── (mysqld_exporter)      ┘          │    ├─ 规则评估
-                                          │    └─ 告警推送
-                                          ├── Alertmanager :9093
-                                          ├── webhook-dingtalk
-                                          │    └─→ 钉钉群
-                                          └── Grafana      :3000
+    被监控机 (CentOS 7.9)
+    ├── node_exporter      :9100
+    └── (mysqld_exporter)  :9104
+            │
+            │ VPC 内网
+            ▼
+    监控机 (Ubuntu 22.04)
+    ├── Prometheus         :9090
+    ├── Alertmanager       :9093
+    ├── webhook-dingtalk   :8060
+    │       └──> 钉钉机器人
+    └── Grafana            :3000
 
 ## 已实现
 
