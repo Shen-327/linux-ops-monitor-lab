@@ -36,6 +36,7 @@ MTTD = 32s ｜ MTTR = 77s
 | T2 | 20:10:39.3 | 首个 <10% 采样，告警进入 pending | 16.8s（纯检测延迟） |
 | T3 | 20:11:09.3 | 进入 firing，Alertmanager 收到（startsAt） | 30.0s（压制期） |
 | T4 | 20:13:20.8 | 人工处置完成，rm 清理 | 131.5s（人工响应） |
+| T5 | 20:13:2x.x | 手机钉钉收到告警（含第三方推送延迟 2–5s） | — |
 
 检测延迟 T2−T0 = 36.5s ｜ 送达 T3−T0 = 66.5s ｜ MTTR T4−T0 = 197.9s
 
@@ -121,3 +122,8 @@ MTTD = 32s ｜ MTTR = 77s
 - **webhook-dingtalk v2.x 不支持命令行参数**：`--ding.profile` 已废弃，
   启动即报 `path 'config.yml' does not exist` 并循环重启，
   须改用挂载 config.yml + `--config.file` 方式。
+
+**通知链路验证（2026-12-08）**：
+钉钉自定义机器人（关键词 FIRING）→ prometheus-webhook-dingtalk v2.1.0 → 群消息。
+手工注入测试告警，端到端送达成功，标题 `[FIRING:1]`，中文无乱码。
+至此链路完整：采集 → 检测 → 压制 → 送达 → 人看到。
