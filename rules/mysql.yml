@@ -1,0 +1,26 @@
+groups:
+  - name: mysql
+    rules:
+      - alert: MySQLDown
+        expr: mysql_up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }} MySQL 不可用，业务已中断"
+
+      - alert: MySQLExporterDown
+        expr: up{job="mysql"} == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} mysqld_exporter 失联，MySQL 状态已盲"
+
+      - alert: MySQLNoTraffic
+        expr: rate(mysql_global_status_questions[1m]) < 3
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} MySQL 1 分钟内查询量骤降，业务可能停摆"
