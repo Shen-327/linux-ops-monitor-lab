@@ -1,0 +1,29 @@
+services:
+  prometheus:
+    image: docker.1ms.run/prom/prometheus:v2.53.0
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./rules:/etc/prometheus/rules:ro
+      - prom-data:/prometheus
+    ports: ["9090:9090"]
+    command: ["--config.file=/etc/prometheus/prometheus.yml","--storage.tsdb.retention.time=15d"]
+    restart: unless-stopped
+  alertmanager:
+    image: docker.1ms.run/prom/alertmanager:v0.27.0
+    volumes: ["./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro"]
+    ports: ["9093:9093"]
+    restart: unless-stopped
+  grafana:
+    image: docker.1ms.run/grafana/grafana:11.1.0
+    volumes: ["grafana-data:/var/lib/grafana"]
+    ports: ["3000:3000"]
+    environment: ["GF_SECURITY_ADMIN_PASSWORD=Ops@2026Lab"]
+    restart: unless-stopped
+  webhook-dingtalk:
+    image: docker.1ms.run/timonwong/prometheus-webhook-dingtalk:v2.1.0
+    volumes: ["./dingtalk.yml:/etc/prometheus/webhook-dingtalk/config.yml:ro"]
+    command: ["--config.file=/etc/prometheus/webhook-dingtalk/config.yml"]
+    restart: unless-stopped
+volumes:
+  prom-data:
+  grafana-data:
