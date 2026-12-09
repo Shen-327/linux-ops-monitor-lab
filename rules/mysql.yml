@@ -18,9 +18,9 @@ groups:
           summary: "{{ $labels.instance }} mysqld_exporter 失联，MySQL 状态已盲"
 
       - alert: MySQLNoTraffic
-        expr: rate(mysql_global_status_questions[1m]) < 3
+        expr: rate(mysql_global_status_questions[5m]) < 0.2 * avg_over_time(rate(mysql_global_status_questions[5m])[1h:5m])
         for: 1m
         labels:
           severity: warning
         annotations:
-          summary: "{{ $labels.instance }} MySQL 1 分钟内查询量骤降，业务可能停摆"
+          summary: "{{ $labels.instance }} MySQL 查询量较近 1 小时基线骤降 80%，业务可能停摆"

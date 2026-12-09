@@ -1,4 +1,4 @@
-route: {receiver: dingtalk, group_by: [alertname], group_wait: 10s, group_interval: 1m, repeat_interval: 1h}
+route: {receiver: dingtalk, group_by: [alertname], group_wait: 10s, group_interval: 1m, repeat_interval: 4h}
 receivers:
   - name: dingtalk
     webhook_configs: [{url: "http://webhook-dingtalk:8060/dingtalk/ops/send"}]

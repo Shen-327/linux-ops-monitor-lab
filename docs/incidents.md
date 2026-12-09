@@ -214,3 +214,88 @@ MySQLNoTraffic 检测的是"实例整体是否静默"。若多业务共用同一
 **改进**：
 1. 业务侧增加直接埋点（如每分钟上报业务请求数），不依赖数据库侧间接推断。
 2. 对关键业务建立独立实例或独立账号，使速率指标具备业务语义。
+
+---
+
+## 8. MySQLNoTraffic 持续误报 14 小时（告警规则缺乏基线对比）
+
+**现象**：12-08 20:54 起 MySQLNoTraffic 持续 firing，至 12-09 11:36
+未解除，历时 14 小时 42 分。Alertmanager 按 repeat_interval: 1h
+重复推送，累计十余条 FIRING，无一条对应真实故障。
+
+**排查**：
+1. 确认业务脚本已停止：ps 无 biz.sh；Questions 10 秒仅增 11，
+   即 exporter 自身采集开销。
+2. 确认告警为持续状态而非反复触发：
+   activeAt = 2026-12-08T12:54:39Z，startsAt = 12:55:39Z，全程未变。
+3. 确认空转基线与阈值：空闲 rate 稳定 0.55，阈值 3，永不可能解除。
+
+**根因**：
+规则 rate(mysql_global_status_questions[1m]) < 3 使用绝对阈值，
+无法区分"业务中断"与"业务本就空闲"。夜间、周末、无人使用时
+该值天然接近 0，告警必然长期驻留。
+配置阶段只验证了"故障时是否触发"（召回率），
+未验证"正常空闲时是否静默"（精确率）。
+
+**修复**：
+改为相对基线突降检测：
+
+    rate(mysql_global_status_questions[5m])
+      < 0.2 * avg_over_time(rate(mysql_global_status_questions[5m])[1h:5m])
+
+语义：当前 5 分钟速率低于近 1 小时均值的 20% 才告警。
+空闲期当前值与基线持平，比值接近 1，不误报；
+业务骤停时基线仍处高位，比值趋近 0，准确触发。
+同时将 repeat_interval 由 1h 恢复为 4h（1h 系演练期临时值）。
+
+**附带发现：修复后未收到 RESOLVED**
+
+改规则后 Prometheus 中告警转为 inactive，但钉钉未收到 RESOLVED。
+原因：Alertmanager 状态全部存于内存，随后执行 restart alertmanager
+导致其告警历史清空。重启后从 Prometheus 拉取时该告警已不存在，
+Alertmanager 无从得知"曾经有过"，故不发送 RESOLVED。
+该行为本身正确，但暴露一条运维约束：
+Alertmanager 重启会丢失全部告警状态与 silence 规则。
+
+**链路验证方法（可复用）**
+
+绕过 Prometheus，直接向 Alertmanager 注入测试告警，
+10 秒内可确认"Alertmanager → webhook → 钉钉"是否完好：
+
+    # 触发
+    curl -X POST -H "Content-Type: application/json" -d '[{
+      "labels": {"alertname": "LinkTest", "severity": "warning"},
+      "annotations": {"summary": "链路测试，可忽略"}
+    }]' http://localhost:9093/api/v2/alerts
+
+    # 解除（v2 API 不支持 DELETE，需重发并指定 endsAt 为过去时间）
+    curl -X POST -H "Content-Type: application/json" -d '[{
+      "labels": {"alertname": "LinkTest", "severity": "warning"},
+      "annotations": {"summary": "链路测试，可忽略"},
+      "endsAt": "2020-01-01T00:00:00Z"
+    }]' http://localhost:9093/api/v2/alerts
+
+双向均收到即为链路正常。实测 FIRING 11:43 / RESOLVED 11:46，
+延迟源于 group_interval: 1m。
+
+**结论**：
+1. 告警验收应含两个方向：该响时响（召回率）、不该响时静（精确率）。
+   本次仅验证前者，导致精确率为 0——14 小时十余条通知全为误报。
+2. 绝对阈值适用于资源类指标（磁盘水位、可用内存），
+   因其正常值有明确边界；速率类指标必须配合基线对比，
+   否则会被业务作息放大为噪声。
+3. 长期驻留的误报会引发告警疲劳（alert fatigue），
+   值班人员逐渐忽略通知，真实故障来临时反而漏看，
+   危害大于完全没有告警。
+4. "不响了"不等于"修好了"，必须用独立手段验证通道本身仍可用。
+
+**遗留**：
+1. repeat_interval 属调试参数，应与生产配置分离；
+   warning 级应设更长重复周期或聚合发送。
+2. Alertmanager 单点部署，重启丢失状态。生产需 3 节点集群
+   （--cluster.* 参数 gossip 同步），silence 另行备份。
+
+**与第 7 条的关系**：
+第 7 条证明该规则在故障场景下有效（MTTD 113s，成功送达）；
+本条证明该规则在正常场景下失效。
+规则有效性必须由两个方向共同验证，单一场景通过不构成验收。
