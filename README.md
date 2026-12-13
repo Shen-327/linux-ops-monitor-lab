@@ -54,6 +54,30 @@
 | MySQL 停止 | 服务消失 | mysql_up=0，MTTD 41.7s；进程起来≠可连接 |
 | 业务停摆 | 业务中断 | mysql_up 恒为 1，MySQLDown 无感，MTTD 113.1s |
 
+## 监控截图
+
+### 演练 A：MySQL 停止（服务消失）
+
+![MySQL 存活状态](docs/screenshots/02-mysql-down.jpg)
+
+mysql_up 于 20:10:43 由 1 变 0，20:11:55 恢复，凹陷宽度 72 秒，
+与 MTTR 实测值 72.063s 一致。
+
+同期 exporter 始终存活：
+
+![Exporter 存活](docs/screenshots/03-exporter-alive.jpg)
+
+up{job="mysql"} 全程为 1，说明 MySQL 已不可用而采集链路正常。
+MySQLDown 触发、MySQLExporterDown 不触发，二者互补覆盖两种失效。
+
+### 演练 B：业务停摆（MySQL 健康，业务中断）
+
+![业务流速](docs/screenshots/01-traffic-drop.jpg)
+
+questions 速率由 40/s 跌至 0.5/s（后者为 exporter 自身开销），
+MTTD 113s。图中第二个峰为恢复期残留进程叠加所致，
+其后归零即为最终清理完成。
+
 ## 关键结论
 
 1. for 压制期可预测
