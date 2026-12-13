@@ -12,7 +12,7 @@
             │
             │ VPC 内网
             ▼
-    监控机 (Ubuntu 22.04, 8.155.141.166)
+    监控机 (Ubuntu 22.04, 公网 IP 略)
     ├── Prometheus          :9090
     ├── Alertmanager        :9093
     ├── webhook-dingtalk    :8060
