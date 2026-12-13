@@ -65,7 +65,7 @@ mysql_up 于 20:10:43 由 1 变 0，20:11:55 恢复，凹陷宽度 72 秒，
 
 同期 exporter 始终存活：
 
-![Exporter 存活](docs/screenshots/03-exporter-alive.jpg)
+![Exporter 存活](docs/screenshots/03-up-line.jpg)
 
 up{job="mysql"} 全程为 1，说明 MySQL 已不可用而采集链路正常。
 MySQLDown 触发、MySQLExporterDown 不触发，二者互补覆盖两种失效。
